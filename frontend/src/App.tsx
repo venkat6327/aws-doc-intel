@@ -1,21 +1,41 @@
-import { FileText } from 'lucide-react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import { ProtectedRoute } from './components/ProtectedRoute';
+import { AppLayout } from './components/AppLayout';
+import { LoginPage } from './pages/LoginPage';
+import { SignupPage } from './pages/SignupPage';
 
-function App() {
+function PlaceholderPage({ title }: { title: string }) {
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-xl p-8 text-center shadow-lg">
-        <div className="mx-auto w-12 h-12 rounded-lg bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-4">
-          <FileText className="w-6 h-6" />
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          DocIntel AI Platform
-        </h1>
-        <p className="mt-2 text-sm text-slate-400">
-          React + TypeScript + Vite + Tailwind CSS is ready.
-        </p>
-      </div>
+    <div className="p-8">
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <p className="text-slate-400 mt-2 text-sm">Coming in the next task.</p>
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+
+          {/* Protected Routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/dashboard" element={<PlaceholderPage title="Documents Dashboard" />} />
+              <Route path="/chat/:documentId" element={<PlaceholderPage title="AI Document Chat" />} />
+              <Route path="/settings" element={<PlaceholderPage title="User Settings" />} />
+            </Route>
+          </Route>
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}
