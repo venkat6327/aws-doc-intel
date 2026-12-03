@@ -6,6 +6,7 @@ import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { ChatPage } from './pages/ChatPage';
 
 function PlaceholderPage({ title }: { title: string }) {
   return (
@@ -30,7 +31,7 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/chat/:documentId" element={<PlaceholderPage title="AI Document Chat" />} />
+                <Route path="/chat/:documentId" element={<ChatPage />} />
                 <Route path="/settings" element={<PlaceholderPage title="User Settings" />} />
               </Route>
             </Route>
