@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { FileText, LayoutDashboard, Settings, LogOut } from 'lucide-react';
+import { FileText, LayoutDashboard, History, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function AppLayout() {
@@ -36,6 +36,10 @@ export function AppLayout() {
             <NavLink to="/dashboard" className={navLinkClass}>
               <LayoutDashboard className="w-4 h-4" />
               Documents
+            </NavLink>
+            <NavLink to="/history" className={navLinkClass}>
+              <History className="w-4 h-4" />
+              Chat History
             </NavLink>
             <NavLink to="/settings" className={navLinkClass}>
               <Settings className="w-4 h-4" />

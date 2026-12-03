@@ -7,15 +7,8 @@ import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ChatPage } from './pages/ChatPage';
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <div className="p-8">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="text-slate-400 mt-2 text-sm">Coming in the next task.</p>
-    </div>
-  );
-}
+import { HistoryPage } from './pages/HistoryPage';
+import { SettingsPage } from './pages/SettingsPage';
 
 export default function App() {
   return (
@@ -31,8 +24,9 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/history" element={<HistoryPage />} />
                 <Route path="/chat/:documentId" element={<ChatPage />} />
-                <Route path="/settings" element={<PlaceholderPage title="User Settings" />} />
+                <Route path="/settings" element={<SettingsPage />} />
               </Route>
             </Route>
 
