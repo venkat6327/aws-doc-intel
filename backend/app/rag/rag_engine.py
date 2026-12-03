@@ -1,3 +1,4 @@
+from collections import OrderedDict
 from dataclasses import dataclass
 from app.rag.embeddings import BedrockEmbeddingsClient
 from app.rag.llm import BedrockClaudeClient
@@ -19,34 +20,58 @@ class RagAnswer:
     citations: list[Citation]
 
 
-def build_rag_prompt(question: str, results: list[SearchResult]) -> str:
-    """Formats retrieved FAISS chunks with explicit page headers for Claude."""
-    context_blocks = [
-        f"--- Excerpt {idx} (Page {hit.page_number}) ---\n{hit.text}"
-        for idx, hit in enumerate(results, start=1)
-    ]
+def build_rag_prompt(
+    question: str,
+    results: list[SearchResult],
+    max_context_chars: int = 6000,
+) -> str:
+    """Formats retrieved FAISS chunks with explicit page headers while enforcing a token budget."""
+    context_blocks: list[str] = []
+    used_chars = 0
+
+    for idx, hit in enumerate(results, start=1):
+        block = f"--- Excerpt {idx} (Page {hit.page_number}) ---\n{hit.text}"
+        if used_chars + len(block) > max_context_chars and context_blocks:
+            break
+        context_blocks.append(block)
+        used_chars += len(block)
+
     context_str = "\n\n".join(context_blocks)
     return f"Document Excerpts:\n{context_str}\n\nUser Question: {question}"
 
 
 class RagEngine:
-    """End-to-end Retrieval-Augmented Generation engine."""
+    """End-to-end Retrieval-Augmented Generation engine with warm-Lambda LRU index caching."""
 
     def __init__(
         self,
         s3_service: S3Service,
         embeddings_client: BedrockEmbeddingsClient,
         llm_client: BedrockClaudeClient,
+        cache_max_size: int = 8,
     ) -> None:
         self._s3 = s3_service
         self._embeddings = embeddings_client
         self._llm = llm_client
+        self._cache_max_size = cache_max_size
+        self._index_cache: OrderedDict[str, FaissVectorStore] = OrderedDict()
 
     def _load_vector_store(self, user_id: str, document_id: str) -> FaissVectorStore:
+        cache_key = f"{user_id}:{document_id}"
+        if cache_key in self._index_cache:
+            self._index_cache.move_to_end(cache_key)
+            return self._index_cache[cache_key]
+
         prefix = self._s3.build_index_prefix(user_id, document_id)
         index_bytes = self._s3.download_bytes(f"{prefix}/index.faiss")
         meta_bytes = self._s3.download_bytes(f"{prefix}/metadata.json")
-        return FaissVectorStore.deserialize(index_bytes, meta_bytes)
+        store = FaissVectorStore.deserialize(index_bytes, meta_bytes)
+
+        self._index_cache[cache_key] = store
+        if len(self._index_cache) > self._cache_max_size:
+            self._index_cache.popitem(last=False)
+
+        return store
 
     def answer_question(
         self,
@@ -71,7 +96,6 @@ class RagEngine:
             user_prompt=user_prompt,
         )
 
-        # Deduplicate citations by page number while keeping the best snippet per page
         seen_pages: set[int] = set()
         citations: list[Citation] = []
         for hit in hits:
