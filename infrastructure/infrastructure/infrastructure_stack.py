@@ -209,17 +209,38 @@ class InfrastructureStack(Stack):
         # ------------------------------------------------------------------
         # 7. Amazon API Gateway (REST API + CORS)
         # ------------------------------------------------------------------
+        # ------------------------------------------------------------------
+        # 7. Amazon API Gateway (REST API + Cognito JWT Authorizer + CORS)
+        # ------------------------------------------------------------------
+        self.cognito_authorizer = apigw.CognitoUserPoolsAuthorizer(
+            self,
+            "CognitoAuthorizer",
+            cognito_user_pools=[self.user_pool],
+        )
+
         self.api = apigw.LambdaRestApi(
             self,
             "DocIntelApi",
             rest_api_name=f"doc-intel-api-{env_name}",
             handler=self.api_lambda,
-            proxy=True,
+            proxy=False,
             default_cors_preflight_options=apigw.CorsOptions(
                 allow_origins=apigw.Cors.ALL_ORIGINS if not is_prod else ["https://yourdomain.com"],
                 allow_methods=apigw.Cors.ALL_METHODS,
                 allow_headers=["Content-Type", "Authorization"],
             ),
+        )
+
+        # Public health check (no auth required)
+        health_resource = self.api.root.add_resource("health")
+        health_resource.add_method("GET")
+
+        # All other routes require a valid Cognito JWT
+        proxy_resource = self.api.root.add_resource("{proxy+}")
+        proxy_resource.add_method(
+            "ANY",
+            authorizer=self.cognito_authorizer,
+            authorization_type=apigw.AuthorizationType.COGNITO,
         )
 
         # ------------------------------------------------------------------
