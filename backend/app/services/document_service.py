@@ -32,7 +32,7 @@ class DocumentService:
             file_name=payload.file_name,
             file_size_bytes=payload.file_size_bytes,
             page_count=1,
-            status="PENDING",
+            status="READY",
             uploaded_at=now,
         )
         self._documents[doc_id] = doc

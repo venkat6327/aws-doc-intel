@@ -16,7 +16,7 @@ def test_create_list_get_and_delete_document(client: TestClient) -> None:
     assert create_res.status_code == 201
     body = create_res.json()
     doc_id = body["document"]["id"]
-    assert body["document"]["status"] == "PENDING"
+    assert body["document"]["status"] == "READY"
     assert "upload_url" in body
 
     # 2. List documents

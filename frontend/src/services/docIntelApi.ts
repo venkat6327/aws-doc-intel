@@ -44,6 +44,7 @@ interface RawConversation {
 // --- Mappers ---
 const mapDocument = (raw: RawDocument): DocumentItem => ({
   id: raw.id,
+  userId: raw.user_id,
   fileName: raw.file_name,
   fileSizeBytes: raw.file_size_bytes,
   pageCount: raw.page_count,
